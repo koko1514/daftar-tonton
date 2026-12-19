@@ -70,6 +70,10 @@ Requires Windows and Node.js 22.13 or newer.
 
 I defined the problem, chose the features and technology, and refined the app through daily use. The code was written with Claude, an AI assistant, under my direction.
 
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+
 ## Roadmap
 
 - Update the list from a phone. The plan is in [ADR-002](docs/ADR-002-sinkronisasi-laptop-dan-hp.md) (in Indonesian).

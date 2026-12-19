@@ -65,6 +65,10 @@ Butuh Windows dan Node.js 22.13 atau lebih baru.
 
 Saya menentukan masalahnya, memilih fitur dan teknologinya, dan menyempurnakannya lewat pemakaian sehari-hari. Kodenya ditulis dengan Claude, asisten AI, di bawah arahan saya.
 
+## Riwayat versi
+
+Perubahan tiap versi ada di [CHANGELOG.md](CHANGELOG.md) (dalam bahasa Inggris).
+
 ## Rencana
 
 - Mengubah daftar dari HP. Rancangannya ada di [ADR-002](docs/ADR-002-sinkronisasi-laptop-dan-hp.md).
