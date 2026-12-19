@@ -61,6 +61,12 @@ export class Store {
 
   close(): void { this.db.close() }
 
+  /** Menyalin database secara utuh walau sedang dipakai, lalu mengembalikan nama cover yang dipakai. */
+  snapshot(file: string): string[] {
+    this.db.prepare('VACUUM INTO ?').run(file)
+    return this.list().flatMap((t) => t.coverFile ?? [])
+  }
+
   list(): Title[] {
     return (this.db.prepare(`${SELECT} ORDER BY updated_at DESC`).all() as unknown as Row[]).map(toTitle)
   }

@@ -1,8 +1,10 @@
-import { IconExternalLink, IconFolderOpen, IconFolderSymlink, IconTrash } from '@tabler/icons-react'
+import { IconDatabaseExport, IconExternalLink, IconFolder, IconFolderOpen, IconFolderSymlink, IconTrash } from '@tabler/icons-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Result, Settings } from '../../shared/types'
 import tmdbLogo from './assets/tmdb.svg'
 import { Modal } from './ui'
+
+const longDate = (date: string) => new Date(`${date}T00:00`).toLocaleDateString('id', { day: 'numeric', month: 'long', year: 'numeric' })
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -29,6 +31,8 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
     void run(() => window.api.saveKey(key), () => { setKey(''); return 'API key berfungsi dan sudah disimpan.' })
   }
 
+  const backup = settings?.backup
+
   return (
     <Modal title="Pengaturan" onClose={onClose}>
       {message && <p className={message.error ? 'error' : 'notice'} role="status">{message.text}</p>}
@@ -54,6 +58,26 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={() => run(window.api.openDataDir, () => null)}><IconFolderOpen aria-hidden />Buka folder data</button>
           <button type="button" disabled={busy} onClick={() => run(window.api.moveDataDir,
             (dir) => dir && `Data sekarang dipakai dari ${dir}. Salinan di folder lama tidak dihapus.`)}><IconFolderSymlink aria-hidden />Pindahkan data…</button>
+        </div>
+      </section>
+      <section>
+        <h3>Cadangan otomatis</h3>
+        {backup?.dir ? (
+          <>
+            <p>Dibuat seminggu sekali saat aplikasi terbuka. Empat cadangan terbaru disimpan.</p>
+            <p className="path">{backup.dir}</p>
+            <p>{backup.last ? `Cadangan terakhir: ${longDate(backup.last)}.` : 'Belum ada cadangan di folder ini.'}</p>
+            {backup.error && !message?.error && <p className="error">{backup.error}</p>}
+            {backup.sameDrive && <p>Folder ini satu drive dengan daftar Anda. Kalau drive itu rusak, keduanya bisa hilang. Folder Google Drive atau flashdisk lebih aman.</p>}
+          </>
+        ) : <p>Pilih folder, lalu aplikasi menyalin daftar dan cover ke sana seminggu sekali. Pilih folder Google Drive atau flashdisk supaya tetap aman kalau laptop rusak.</p>}
+        <div className="actions start">
+          {backup?.dir && <button type="button" disabled={busy}
+            onClick={() => run(window.api.backupNow, () => 'Cadangan sudah dibuat.')}><IconDatabaseExport aria-hidden />Cadangkan sekarang</button>}
+          <button type="button" disabled={busy} onClick={() => run(window.api.pickBackupDir,
+            (dir) => dir && 'Cadangan otomatis aktif, dan cadangan pertama sudah dibuat.')}><IconFolder aria-hidden />{backup?.dir ? 'Ganti folder…' : 'Pilih folder cadangan…'}</button>
+          {backup?.dir && <button type="button" disabled={busy}
+            onClick={() => run(window.api.stopBackup, () => 'Cadangan otomatis dimatikan. Cadangan yang sudah ada tidak dihapus.')}>Matikan</button>}
         </div>
       </section>
       <section>

@@ -69,10 +69,20 @@ export interface SearchResult {
   posterPath: string | null
 }
 
+export interface BackupStatus {
+  /** Null berarti cadangan otomatis belum diaktifkan. */
+  dir: string | null
+  /** Tanggal cadangan terakhir, misalnya 2026-12-19. */
+  last: string | null
+  sameDrive: boolean
+  error: string | null
+}
+
 export interface Settings {
   hasKey: boolean
   dataDir: string
   version: string
+  backup: BackupStatus
 }
 
 export type ErrorCode = 'NO_KEY' | 'BAD_KEY' | 'OFFLINE' | 'OTHER'
@@ -91,5 +101,8 @@ export interface Api {
   openDataDir(): Promise<Result<null>>
   moveDataDir(): Promise<Result<string | null>>
   openTmdb(): Promise<Result<null>>
+  pickBackupDir(): Promise<Result<string | null>>
+  backupNow(): Promise<Result<null>>
+  stopBackup(): Promise<Result<null>>
   onChanged(callback: () => void): () => void
 }

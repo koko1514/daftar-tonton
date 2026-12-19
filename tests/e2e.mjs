@@ -2,7 +2,7 @@
 import { _electron } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { crc32, deflateSync } from 'node:zlib'
@@ -264,6 +264,44 @@ try {
   }
   await page.locator('nav button[aria-current=page]', { hasText: 'Selesai' }).waitFor()
   await page.locator('.card', { hasText: 'Uji status' }).waitFor()
+
+  // Cadangan otomatis: pilih folder, dibuat sendiri saat dibuka, dan memberi tahu bila foldernya hilang.
+  const target = mkdtempSync(join(tmpdir(), 'dt-cadangan-'))
+  const backups = join(target, 'Daftar Tonton Cadangan')
+  await app.evaluate(({ dialog }, dir) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] }) }, target)
+  await button(page, 'Pengaturan').click()
+  await page.screenshot({ path: join(shots, '13-cadangan-mati.png') })
+  await button(page, 'Pilih folder cadangan…').click()
+  await page.getByText('cadangan pertama sudah dibuat').waitFor()
+  await page.getByText('Cadangan terakhir:').waitFor()
+  const [today] = readdirSync(backups).filter((n) => /^\d{4}-/.test(n))
+  assert(existsSync(join(backups, today, 'daftar-tonton.db')))
+  await button(page, 'Matikan').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: join(shots, '14-cadangan-aktif.png') })
+  await button(page, 'Cadangkan sekarang').click()
+  await page.getByText('Cadangan sudah dibuat.').waitFor()
+  await app.close()
+  renameSync(join(backups, today), join(backups, '2020-01-01'))
+  ;({ app, page } = await launch())
+  for (let i = 0; i < 50 && !existsSync(join(backups, today)); i++) await page.waitForTimeout(100)
+  assert.deepEqual(readdirSync(backups).filter((n) => /^\d{4}-/.test(n)), ['2020-01-01', today])
+  await app.close()
+  renameSync(target, `${target}-lepas`)
+  // Baru saja dicadangkan: folder yang dilepas belum perlu diingatkan.
+  ;({ app, page } = await launch())
+  await page.locator('.card').first().waitFor()
+  await page.waitForTimeout(500)
+  assert.equal(await page.getByText('Folder cadangan tidak ditemukan').count(), 0)
+  await app.close()
+  writeFileSync(join(dir, 'backup.json'), JSON.stringify({ dir: target, last: '2020-01-01' }))
+  ;({ app, page } = await launch())
+  await page.getByText('Folder cadangan tidak ditemukan').waitFor()
+  await page.screenshot({ path: join(shots, '15-cadangan-gagal.png') })
+  await button(page, 'Pengaturan').click()
+  await button(page, 'Matikan').click()
+  await page.getByText('Cadangan otomatis dimatikan').waitFor()
+  await button(page, 'Tutup').click()
+  assert.equal(await page.getByText('Folder cadangan tidak ditemukan').count(), 0)
   console.log('E2E lulus')
 } catch (e) {
   await page.screenshot({ path: join(shots, 'gagal.png') }).catch(() => {})

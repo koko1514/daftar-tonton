@@ -1,8 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, safeStorage, shell } from 'electron'
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import type { Result, Settings, Title } from '../shared/types'
+import { join, parse } from 'node:path'
+import type { BackupStatus, Result, Settings, Title } from '../shared/types'
+import { backup, backupDue, checkBackupDir, lastBackup, readBackupConfig, writeBackupConfig } from './backup'
 import { AppError } from './errors'
 import { copyData, readLocation, resolveDataDir, writeLocation } from './location'
 import { refreshTitle, refreshTitles } from './refresh'
@@ -18,6 +19,7 @@ if (testDir) app.setPath('userData', testDir)
 const userData = app.getPath('userData')
 const keyFile = join(userData, 'tmdb-key.bin')
 const locationFile = join(userData, 'location.json')
+const backupFile = join(userData, 'backup.json')
 const REFRESH_EVERY = 6 * 60 * 60 * 1000
 const MAX_COVER = 15 * 1024 * 1024
 
@@ -86,10 +88,57 @@ async function refreshAll(): Promise<void> {
   }
 }
 
-async function pickFolder(title: string): Promise<string | null> {
+let backupError: string | null = null
+let backingUp: Promise<void> | null = null
+/** Permintaan yang datang saat cadangan sedang dibuat ikut menunggu yang sama. */
+function runBackup(dir: string): Promise<void> {
+  backingUp ??= backup(data(), dir).then(
+    (last) => {
+      writeBackupConfig(backupFile, { dir, last })
+      backupError = null
+    },
+    (e) => {
+      backupError = e instanceof AppError ? e.message : 'Cadangan gagal dibuat.'
+      throw e
+    }
+  ).finally(() => { backingUp = null })
+  return backingUp
+}
+
+async function autoBackup(): Promise<void> {
+  const config = readBackupConfig(backupFile)
+  try {
+    // Daftar kosong tidak dicadangkan, agar tidak menggeser cadangan yang berisi.
+    if (!config || !backupDue(config) || !data().list().length) return
+    await runBackup(config.dir)
+  } catch (e) {
+    console.error('autoBackup', e)
+  }
+  notify()
+}
+
+function backupStatus(): BackupStatus {
+  const config = readBackupConfig(backupFile)
+  const dir = config?.dir ?? null
+  let last: string | null = null
+  try {
+    last = config && lastBackup(config)
+  } catch {
+    // Drive bisa terlepas saat dibaca.
+  }
+  const drive = (path: string) => parse(path).root.toLowerCase()
+  return { dir, last, sameDrive: !!dir && drive(dir) === drive(data().dir), error: dir && backupError }
+}
+
+async function pickRawFolder(title: string): Promise<string | null> {
   const options: Electron.OpenDialogOptions = { title, properties: ['openDirectory', 'createDirectory'] }
   const res = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
-  return res.canceled || !res.filePaths[0] ? null : resolveDataDir(res.filePaths[0])
+  return res.canceled ? null : res.filePaths[0] ?? null
+}
+
+async function pickFolder(title: string): Promise<string | null> {
+  const dir = await pickRawFolder(title)
+  return dir && resolveDataDir(dir)
 }
 
 /** Membuka data; pada pemakaian pertama, pengguna memilih lokasinya. Null berarti pengguna memilih keluar. */
@@ -171,7 +220,7 @@ function registerIpc(): void {
     if (statSync(file).size > MAX_COVER) throw new AppError('Gambar terlalu besar. Batasnya 15 MB.')
     return data().addCover(await readFile(file))
   })
-  handle('getSettings', (): Settings => ({ hasKey: readKey() !== null, dataDir: data().dir, version: app.getVersion() }))
+  handle('getSettings', (): Settings => ({ hasKey: readKey() !== null, dataDir: data().dir, version: app.getVersion(), backup: backupStatus() }))
   handle('saveKey', async (value) => {
     const key = typeof value === 'string' ? value.trim() : ''
     if (!key) throw new AppError('API key belum diisi.')
@@ -203,6 +252,38 @@ function registerIpc(): void {
       throw e instanceof AppError ? e : new AppError('Data gagal dipindahkan. Data lama tetap dipakai.')
     }
     return to
+  })
+  handle('pickBackupDir', async () => {
+    const dir = await pickRawFolder('Pilih folder untuk cadangan')
+    if (!dir) return null
+    checkBackupDir(dir, data().dir)
+    await backingUp?.catch(() => {})
+    const before = backupError
+    try {
+      await runBackup(dir)
+    } catch (e) {
+      // Folder sebelumnya tetap dipakai.
+      backupError = before
+      throw e
+    }
+    notify()
+    return dir
+  })
+  handle('backupNow', async () => {
+    const config = readBackupConfig(backupFile)
+    if (!config) throw new AppError('Pilih folder cadangan dulu.')
+    try {
+      await runBackup(config.dir)
+    } finally {
+      notify()
+    }
+    return null
+  })
+  handle('stopBackup', () => {
+    writeBackupConfig(backupFile, null)
+    backupError = null
+    notify()
+    return null
   })
   handle('openTmdb', async () => {
     await shell.openExternal('https://www.themoviedb.org/settings/api')
@@ -236,8 +317,12 @@ async function start(): Promise<void> {
   protocol.handle('cover', serveCover)
   registerIpc()
   createWindow()
-  void refreshAll()
-  setInterval(() => void refreshAll(), REFRESH_EVERY)
+  const routine = () => {
+    void refreshAll()
+    void autoBackup()
+  }
+  routine()
+  setInterval(routine, REFRESH_EVERY)
 }
 
 // Satu jendela saja, agar dua proses tidak menulis ke database yang sama.

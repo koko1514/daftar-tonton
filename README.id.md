@@ -21,6 +21,7 @@ Saya sering berhenti di tengah episode, mengikuti beberapa series sekaligus, lal
 - **Urutkan dan kelompokkan.** Urutkan menurut judul, tahun rilis, atau perubahan terakhir. Kelompokkan menurut negara asal atau jenis.
 - **Bisa tanpa internet.** Daftar dan cover yang tersimpan tetap bisa dibuka.
 - **Data di folder sendiri.** Semuanya disimpan di komputer, di folder yang Anda pilih.
+- **Cadangan otomatis.** Setelah folder cadangan dipilih, aplikasi menyimpan salinan lengkap seminggu sekali dan mempertahankan empat yang terbaru.
 
 | Watchlist dengan bintang | Dikelompokkan menurut asal | Menambah judul |
 |---|---|---|
@@ -33,7 +34,7 @@ Saya sering berhenti di tengah episode, mengikuti beberapa series sekaligus, lal
 3. Saat pertama dibuka, pilih folder untuk menyimpan daftar.
 4. Untuk mencari judul, buat API key TMDB gratis lalu tempel di **Pengaturan**. Tanpa key, judul tetap bisa ditambahkan manual.
 
-**Cadangan:** tutup aplikasi, lalu salin folder `Daftar Tonton Data`. API key tidak ikut, karena dienkripsi untuk akun Windows Anda dan disimpan di tempat lain.
+**Cadangan:** aktifkan lewat **Pengaturan > Cadangan otomatis**. Cara memulihkannya tertulis di folder cadangan. API key tidak ikut, karena dienkripsi untuk akun Windows Anda dan disimpan di tempat lain.
 
 ## Teknologi
 

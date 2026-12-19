@@ -21,6 +21,7 @@ I often stop in the middle of an episode, follow several series at once, and for
 - **Sort and group.** Sort by title, release year, or last change. Group by country of origin or by type.
 - **Works offline.** The list and saved covers stay available without internet.
 - **Your data, your folder.** Everything is stored locally, in a folder you choose.
+- **Automatic backups.** Once you pick a backup folder, the app saves a full copy there every week and keeps the latest four.
 
 | Watchlist with starred titles | Grouped by country of origin | Adding a title |
 |---|---|---|

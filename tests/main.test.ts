@@ -1,8 +1,9 @@
 import { DatabaseSync } from 'node:sqlite'
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { backup, backupDue, BACKUP_FOLDER, checkBackupDir, listBackups, readBackupConfig, writeBackupConfig } from '../src/main/backup'
 import { copyData, readLocation, resolveDataDir, writeLocation } from '../src/main/location'
 import { refreshTitles } from '../src/main/refresh'
 import { Store } from '../src/main/store'
@@ -262,6 +263,64 @@ describe('urutan, kelompok, dan bintang', () => {
     const { id } = store.create(input({ tmdb: { id: 5, posterPath: '/a.png' } }))
     await refreshTitles(store, new Tmdb(() => 'k', fetcher as typeof fetch))
     expect(store.get(id).countries).toEqual(['KR'])
+  })
+})
+
+describe('cadangan', () => {
+  let to: string
+  beforeEach(() => { to = join(root, 'cadangan'); mkdirSync(to) })
+  const day = (n: number) => new Date(2026, 0, n, 9)
+
+  it('menyalin daftar dan cover lengkap, dan bisa langsung dibuka sebagai data', async () => {
+    const { id } = store.create(input({ cover: { kind: 'file', name: store.addCover(PNG) }, notes: 'asli' }))
+    store.addCover(PNG) // tidak dipakai, jadi tidak ikut
+    const name = await backup(store, to, day(5))
+    expect(name).toBe('2026-01-05')
+    store.update(id, input({ notes: 'berubah' }))
+    store.remove(id)
+    store.close()
+    store = new Store(resolveDataDir(join(to, BACKUP_FOLDER, name)))
+    expect(store.list()).toHaveLength(1)
+    expect(store.get(id).notes).toBe('asli')
+    expect(readdirSync(store.coverDir)).toEqual([store.get(id).coverFile])
+  })
+  it('dibuat tiap 7 hari dan menyimpan 4 terbaru tanpa menyentuh file lain', async () => {
+    store.create(input())
+    expect(backupDue({ dir: to, last: null }, day(1))).toBe(true)
+    await backup(store, to, day(1))
+    expect(backupDue({ dir: to, last: null }, day(7))).toBe(false)
+    expect(backupDue({ dir: to, last: null }, day(8))).toBe(true)
+    mkdirSync(join(to, BACKUP_FOLDER, 'foto liburan'))
+    writeFileSync(join(to, BACKUP_FOLDER, '2020-01-01'), 'bukan cadangan')
+    for (const n of [8, 15, 22, 29, 29]) await backup(store, to, day(n))
+    expect(listBackups(to)).toEqual(['2026-01-08', '2026-01-15', '2026-01-22', '2026-01-29'])
+    expect(readdirSync(join(to, BACKUP_FOLDER))).toEqual(expect.arrayContaining(['foto liburan', '2020-01-01', 'CARA MEMULIHKAN.txt']))
+    expect(readdirSync(join(to, BACKUP_FOLDER))).not.toContain('sedang-dibuat')
+  })
+  it('cadangan lama tetap utuh bila yang baru gagal', async () => {
+    store.create(input())
+    await backup(store, to, day(1))
+    store.close()
+    await expect(backup(store, to, day(1))).rejects.toThrow('gagal dibuat')
+    expect(listBackups(to)).toEqual(['2026-01-01'])
+    await expect(backup(store, join(root, 'hilang'), day(1))).rejects.toThrow('tidak ditemukan')
+    expect(existsSync(join(root, 'hilang'))).toBe(false)
+  })
+  it('menolak folder di dalam folder data, dan mengingat pilihan', () => {
+    expect(() => checkBackupDir(store.dir, store.dir)).toThrow('di luar')
+    expect(() => checkBackupDir(store.coverDir, store.dir)).toThrow('di luar')
+    expect(() => checkBackupDir(to, store.dir)).not.toThrow()
+    expect(() => checkBackupDir('Z:\\aman', store.dir)).not.toThrow()
+    const file = join(root, 'backup.json')
+    writeBackupConfig(file, { dir: to, last: '2026-01-01' })
+    expect(readBackupConfig(file)).toEqual({ dir: to, last: '2026-01-01' })
+    writeBackupConfig(file, null)
+    expect(readBackupConfig(file)).toBeNull()
+  })
+  it('tidak mengingatkan soal flashdisk yang dilepas sebelum jadwalnya', () => {
+    const gone = { dir: join(root, 'dilepas'), last: '2026-01-01' }
+    expect(backupDue(gone, day(5))).toBe(false)
+    expect(backupDue(gone, day(8))).toBe(true)
   })
 })
 

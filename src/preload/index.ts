@@ -14,6 +14,9 @@ const api: Api = {
   openDataDir: () => ipcRenderer.invoke('openDataDir'),
   moveDataDir: () => ipcRenderer.invoke('moveDataDir'),
   openTmdb: () => ipcRenderer.invoke('openTmdb'),
+  pickBackupDir: () => ipcRenderer.invoke('pickBackupDir'),
+  backupNow: () => ipcRenderer.invoke('backupNow'),
+  stopBackup: () => ipcRenderer.invoke('stopBackup'),
   onChanged: (callback) => {
     const listener = () => callback()
     ipcRenderer.on('changed', listener)

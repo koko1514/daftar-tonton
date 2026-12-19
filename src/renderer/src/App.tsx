@@ -38,8 +38,11 @@ export function App() {
   const [open, setOpen] = useState<Open>(null)
   const [error, setError] = useState<string | null>(null)
 
+  const [backupError, setBackupError] = useState<string | null>(null)
+
   const load = useCallback(async () => {
-    const res = await window.api.list()
+    const [res, settings] = await Promise.all([window.api.list(), window.api.getSettings()])
+    if (settings.ok) setBackupError(settings.data.backup.error)
     if (res.ok) setTitles(res.data)
     else setError(res.message)
   }, [])
@@ -111,6 +114,7 @@ export function App() {
       </div>
       <main>
         {error && <p className="error" role="alert">{error}</p>}
+        {backupError && <p className="error" role="status">Cadangan otomatis bermasalah. {backupError}</p>}
         {titles && shown.length === 0 && (
           <p className="empty">{inTab.length ? `Tidak ada judul yang cocok dengan “${filter.trim()}”.` : EMPTY[tab]}</p>
         )}
