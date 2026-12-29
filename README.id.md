@@ -1,5 +1,13 @@
 # Daftar Tonton
 
+<p align="center">
+  <img src=".github/banner.svg" alt="Daftar Tonton. Mengingat sampai mana Anda menonton." width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/koko1514/daftar-tonton/releases/latest"><img src=".github/unduh.svg" alt="Unduh untuk Windows" height="42"></a>
+</p>
+
 [English](README.md) · **Bahasa Indonesia**
 
 Aplikasi desktop Windows untuk mencatat film dan series yang sedang ditonton, ingin ditonton, dan sudah selesai. Cover dan jumlah episodenya diambil dari [TMDB](https://www.themoviedb.org/).
@@ -37,6 +45,15 @@ Saya sering berhenti di tengah episode, mengikuti beberapa series sekaligus, lal
 **Cadangan:** aktifkan lewat **Pengaturan > Cadangan otomatis**. Cara memulihkannya tertulis di folder cadangan. API key tidak ikut, karena dienkripsi untuk akun Windows Anda dan disimpan di tempat lain.
 
 ## Teknologi
+
+<p>
+  <img src=".github/tools/electron.svg" alt="Electron" height="36">
+  <img src=".github/tools/react.svg" alt="React" height="36">
+  <img src=".github/tools/typescript.svg" alt="TypeScript" height="36">
+  <img src=".github/tools/vite.svg" alt="Vite" height="36">
+  <img src=".github/tools/sqlite.svg" alt="SQLite" height="36">
+  <img src=".github/tools/playwright.svg" alt="Playwright" height="36">
+</p>
 
 | Bagian | Teknologi |
 |---|---|

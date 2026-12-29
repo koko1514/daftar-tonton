@@ -1,5 +1,13 @@
 # Daftar Tonton
 
+<p align="center">
+  <img src=".github/banner.svg" alt="Daftar Tonton. Remembers where you stopped watching." width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/koko1514/daftar-tonton/releases/latest"><img src=".github/download.svg" alt="Download for Windows" height="42"></a>
+</p>
+
 **English** · [Bahasa Indonesia](README.id.md)
 
 A Windows desktop app for tracking the movies and series you are watching, want to watch, and have finished. Covers and episode counts come from [TMDB](https://www.themoviedb.org/). "Daftar Tonton" is Indonesian for "watch list", and the app's interface is in Indonesian.
@@ -35,6 +43,15 @@ I often stop in the middle of an episode, follow several series at once, and for
 4. To search for titles, create a free TMDB API key and paste it in **Pengaturan** (Settings). Without a key you can still add titles by hand.
 
 ## Built with
+
+<p>
+  <img src=".github/tools/electron.svg" alt="Electron" height="36">
+  <img src=".github/tools/react.svg" alt="React" height="36">
+  <img src=".github/tools/typescript.svg" alt="TypeScript" height="36">
+  <img src=".github/tools/vite.svg" alt="Vite" height="36">
+  <img src=".github/tools/sqlite.svg" alt="SQLite" height="36">
+  <img src=".github/tools/playwright.svg" alt="Playwright" height="36">
+</p>
 
 | Part | Technology |
 |---|---|
